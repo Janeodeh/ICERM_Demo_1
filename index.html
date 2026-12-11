@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Polyhedral Nets: unfolding explorer</title>
+  <meta name="claude:search" content="Interactive explorer for edge unfoldings (nets) of convex polyhedra. Pick a Platonic, Archimedean, Catalan, Johnson or random solid and a spanning-tree method (BFS, DFS, steepest edge, flat spanning tree), then watch it unfold in a 3D WebGL view and inspect the flat net with overlap highlighting. Dark two-pane layout with a control sidebar, timeline slider and SVG/PNG export.">
+
+  <meta name="description" content="Interactive edge unfoldings of convex polyhedra: BFS, DFS, steepest-edge and flat spanning tree methods, with fold animation and overlap detection.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <aside id="panel">
+    <header class="brand">
+      <h1>Polyhedral Nets</h1>
+      <p>Edge unfoldings from spanning trees</p>
+    </header>
+
+    <section>
+      <h2>Polyhedron</h2>
+      <select id="poly" aria-label="Polyhedron"></select>
+      <div id="random-opts" class="row" hidden>
+        <label class="field">Points <input id="rand-n" type="number" min="5" max="80" value="24"></label>
+        <label class="field">Seed <input id="rand-seed" type="number" min="0" value="1"></label>
+        <button id="rand-new" type="button">New</button>
+      </div>
+      <p class="stats" id="poly-stats"></p>
+    </section>
+
+    <section>
+      <h2>Spanning tree</h2>
+      <div id="methods" class="methods" role="radiogroup" aria-label="Tree method"></div>
+      <p class="hint" id="method-desc"></p>
+      <div class="row">
+        <label class="field grow"><span id="seed-label">Seed</span> <input id="seed" type="number" min="0"></label>
+        <button id="reseed" type="button">Reseed</button>
+      </div>
+      <div id="c-row" class="row c-row">
+        <span class="field-label">c</span>
+        <input id="cx" type="number" step="0.01" aria-label="c x">
+        <input id="cy" type="number" step="0.01" aria-label="c y">
+        <input id="cz" type="number" step="0.01" aria-label="c z">
+      </div>
+      <div class="row">
+        <span class="field-label grow">Root face <strong id="root-label">0</strong></span>
+        <button id="root-random" type="button">Random root</button>
+      </div>
+      <p class="hint">Click any face in either view to make it the root.</p>
+    </section>
+
+    <section>
+      <h2>Search</h2>
+      <div class="row">
+        <label class="field grow">Tries <input id="tries" type="number" min="1" max="100000" value="500"></label>
+        <button id="search" type="button" class="primary">Find overlap-free net</button>
+      </div>
+      <p class="hint" id="search-status">Samples random directions c (cut-tree methods) or tie-break seeds (BFS/DFS) and keeps the first net without overlaps.</p>
+    </section>
+
+    <section>
+      <h2>Display</h2>
+      <label class="check"><input type="checkbox" id="opt-depth" checked> Colour faces by tree depth</label>
+      <label class="check"><input type="checkbox" id="opt-cut" checked> Show cut edges</label>
+      <label class="check"><input type="checkbox" id="opt-tree"> Show keep-tree (dual)</label>
+      <label class="check"><input type="checkbox" id="opt-overlap" checked> Highlight overlapping faces</label>
+      <label class="check"><input type="checkbox" id="opt-labels"> Face numbers (net)</label>
+    </section>
+
+    <section>
+      <h2>Export net</h2>
+      <div class="row">
+        <select id="export-style" aria-label="Export style">
+          <option value="color">Coloured</option>
+          <option value="print">Print (outlines)</option>
+        </select>
+        <button id="export-svg" type="button">SVG</button>
+        <button id="export-png" type="button">PNG</button>
+      </div>
+      <p class="hint">Solid lines are cuts, dashed lines are folds.</p>
+    </section>
+
+    <footer class="credits">
+      Methods after W. Schlickenrieder, <em>Nets of Polyhedra</em>, TU Berlin, 1997.
+    </footer>
+  </aside>
+
+  <main id="views">
+    <section class="view" id="pane3d">
+      <div class="view-head">
+        <span class="title">Fold</span>
+        <span class="legend">
+          <i class="sw cut"></i>cut
+          <i class="sw tree"></i>keep-tree
+          <i class="sw overlap"></i>overlap
+        </span>
+        <button id="reset-view" type="button" class="ghost">Reset view</button>
+      </div>
+      <div class="canvas-wrap"><canvas id="c3d"></canvas><div id="err3d" class="err" hidden></div></div>
+      <div class="timeline">
+        <button id="play" type="button" class="play" aria-label="Play">▶</button>
+        <input id="t" type="range" min="0" max="1000" value="0" aria-label="Unfold amount">
+        <span id="t-label" class="t-label">0%</span>
+        <select id="fold-mode" aria-label="Fold order">
+          <option value="leaves">Level by level · leaves first</option>
+          <option value="root">Level by level · root first</option>
+          <option value="all">All hinges at once</option>
+        </select>
+        <select id="speed" aria-label="Speed">
+          <option value="0.5">0.5×</option>
+          <option value="1" selected>1×</option>
+          <option value="2">2×</option>
+          <option value="4">4×</option>
+        </select>
+        <label class="check inline"><input type="checkbox" id="loop" checked> Loop</label>
+      </div>
+      <p class="view-foot">Drag to rotate · Shift/right-drag to pan · Scroll to zoom</p>
+    </section>
+
+    <section class="view" id="pane2d">
+      <div class="view-head">
+        <span class="title">Net</span>
+        <span id="overlap-badge" class="badge"></span>
+        <button id="fit2d" type="button" class="ghost">Fit</button>
+      </div>
+      <div class="canvas-wrap"><canvas id="c2d"></canvas></div>
+      <p class="view-foot">Drag to pan · Scroll to zoom · Ring marks the root face</p>
+    </section>
+  </main>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
