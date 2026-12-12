@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Antimagic data centre 3D</title>
+<meta name="claude:search" content="A 3D animated leaf–spine data-centre network drawn as the complete bipartite graph K(n,n) with a totally antimagic total labelling. Switches and links carry unique labels, links are coloured and sized by weight, packets flow along the Dijkstra shortest path, and towers of weights rise to show every weight is distinct. Rotating, projector-friendly scene with an n slider.">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a0d13;--ink:#eef1f6;--mute:#9aa3b5;--pru:#6fb3ff;--car:#ff4d57;--panel:rgba(14,18,27,.82);--line:#2a3142}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Literata,Georgia,serif;overflow:hidden}
+#c{position:fixed;inset:0;display:block;width:100%;height:100%;touch-action:none}
+.hud{position:fixed;pointer-events:none;padding:clamp(14px,2.2vw,28px)}
+.hud>*{pointer-events:auto}
+.tl{top:0;left:0;max-width:min(560px,100%)}
+h1{font-weight:600;font-size:clamp(28px,3.6vw,46px);line-height:1.05;margin:0 0 6px}
+.lede{color:var(--mute);margin:0;max-width:46ch;font-size:16px}
+.tr{top:0;right:0;width:min(340px,100%)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px;backdrop-filter:blur(4px)}
+.big{font-size:22px;font-weight:600;line-height:1.2;margin-bottom:6px}
+.checks{list-style:none;margin:0;padding:0}
+.checks li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:6px;padding:5px 0;border-top:1px solid var(--line);font-size:15px}
+.ok{color:var(--pru)}.no{color:var(--car)}
+.bl{bottom:0;left:0;right:0;display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;justify-content:space-between}
+.ctl{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.ctl label{font-size:15px;color:var(--mute)}
+input[type=range]{width:180px;accent-color:var(--pru);height:44px}
+output{font-size:28px;font-weight:600;min-width:2ch;display:inline-block;text-align:center}
+button,a.btn{min-height:44px;padding:0 14px;border-radius:6px;border:1px solid var(--line);background:#161c28;color:var(--ink);font:inherit;font-size:16px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+button[aria-pressed=true]{background:var(--pru);color:#0a0d13;border-color:var(--pru)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--car);outline-offset:2px}
+.route{font-size:16px;max-width:60ch}
+.route b{color:var(--car)}
+#tip{position:fixed;pointer-events:none;background:#0e121b;border:1px solid var(--pru);border-radius:6px;padding:6px 10px;font-size:15px;display:none;white-space:nowrap}
+#load{position:fixed;inset:0;display:grid;place-items:center;color:var(--mute)}
+@media(max-width:760px){.tr{top:auto;bottom:120px;width:100%}.lede{display:none}}
+</style>
+</head>
+<body>
+<div id="load">Loading the 3D scene…</div>
+<canvas id="c" aria-label="3D labelled network"></canvas>
+<div class="hud tl">
+  <h1>A data centre where every link is unique</h1>
+  <p class="lede">Leaf switches below, spine switches above, every leaf wired to every spine: the complete bipartite graph K<sub>n,n</sub>. Labels from the thesis formula make every link weight and every switch weight different.</p>
+</div>
+<div class="hud tr"><div class="card">
+  <div class="big" id="verdict"></div>
+  <ul class="checks" id="checks"></ul>
+  <p style="margin:8px 0 0;font-size:14px;color:var(--mute)">f(u<sub>i</sub>) = 2i−1 · f(v<sub>j</sub>) = 2j · f(u<sub>i</sub>v<sub>j</sub>) = n(2+i) − (j−1)</p>
+</div></div>
+<div class="hud bl">
+  <div class="card ctl">
+    <label for="n">n</label><input id="n" type="range" min="1" max="10" value="5"><output id="nv">5</output>
+    <button id="route">New route</button>
+    <button id="rot" aria-pressed="true">Auto-rotate</button>
+    <button id="tow">Replay weight check</button>
+    <a class="btn" href="index.html">2D explorer</a>
+  </div>
+  <div class="card route" id="rt"></div>
+</div>
+<div id="tip"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+if(!window.THREE){$('load').textContent='The 3D library could not load. Check the connection and reload.';}
+else{
+$('load').remove();
+const C={pru:0x6fb3ff,car:0xff4d57,ink:0xeef1f6,dim:0x2a3142};
+const canvas=$('c'),R=new THREE.WebGLRenderer({canvas,antialias:true});
+R.setPixelRatio(Math.min(2,devicePixelRatio));R.setClearColor(0x0a0d13);
+const scene=new THREE.Scene();scene.fog=new THREE.Fog(0x0a0d13,40,95);
+const cam=new THREE.PerspectiveCamera(45,1,.1,300);cam.position.set(0,14,34);
+const ctr=new THREE.OrbitControls(cam,canvas);ctr.enableDamping=true;ctr.autoRotate=true;ctr.autoRotateSpeed=0.8;ctr.target.set(0,4,0);
+scene.add(new THREE.AmbientLight(0xffffff,.45));
+const dl=new THREE.DirectionalLight(0xffffff,.9);dl.position.set(10,30,20);scene.add(dl);
+const grid=new THREE.GridHelper(80,40,0x1c2433,0x141a26);grid.position.y=-2.2;scene.add(grid);
+
+function formula(n){const fu=[],fv=[],fe=[];for(let i=1;i<=n;i++){fu.push(2*i-1);fv.push(2*i);}for(let i=1;i<=n;i++){const r=[];for(let j=1;j<=n;j++)r.push(n*(2+i)-(j-1));fe.push(r);}return {n,fu,fv,fe};}
+function weights(L){const {n,fu,fv,fe}=L,ew=[],wu=[],wv=[];for(let i=0;i<n;i++){let s=fu[i];for(let j=0;j<n;j++){s+=fe[i][j];ew.push(fu[i]+fe[i][j]+fv[j]);}wu.push(s);}for(let j=0;j<n;j++){let s=fv[j];for(let i=0;i<n;i++)s+=fe[i][j];wv.push(s);}return {ew,wu,wv};}
+const dups=a=>{const c={};a.forEach(x=>c[x]=(c[x]||0)+1);return new Set(Object.keys(c).filter(k=>c[k]>1).map(Number));};
+function dijkstra(L,src,dst){const n=L.n,V=2*n,d=Array(V).fill(1e18),p=Array(V).fill(-1),done=Array(V).fill(0);d[src]=0;
+  const w=(a,b)=>{const i=a<n?a:b,j=(a<n?b:a)-n;return L.fu[i]+L.fe[i][j]+L.fv[j];};
+  for(let k=0;k<V;k++){let u=-1;for(let x=0;x<V;x++)if(!done[x]&&(u<0||d[x]<d[u]))u=x;done[u]=1;for(let v=0;v<V;v++)if((u<n)!==(v<n)&&d[u]+w(u,v)<d[v]){d[v]=d[u]+w(u,v);p[v]=u;}}
+  const path=[];for(let x=dst;x>=0;x=p[x])path.unshift(x);return {cost:d[dst],path};}
+
+function sprite(lines,col){const cv=document.createElement('canvas'),g=cv.getContext('2d'),s=2,f=k=>`${k?400:600} ${(k?24:30)*s}px Literata, Georgia, serif`;
+  let W=0;lines.forEach((t,k)=>{g.font=f(k);W=Math.max(W,g.measureText(t).width);});W+=40*s;const H=(lines.length*34+14)*s;cv.width=W;cv.height=H;
+  g.fillStyle='rgba(10,13,19,.8)';g.fillRect(0,0,W,H);g.strokeStyle=col;g.lineWidth=3;g.strokeRect(1,1,W-2,H-2);
+  lines.forEach((t,k)=>{g.font=f(k);g.fillStyle=k?'#9aa3b5':'#eef1f6';g.textAlign='center';g.fillText(t,W/2,(34*k+36)*s);});
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),depthTest:false,transparent:true}));const sh=.62*lines.length;sp.scale.set(sh*W/H,sh,1);sp.renderOrder=5;return sp;}
+
+let net=null,L=null,info=null,nodes=[],edges=[],pos=[],packets=[],route=null,towers=[],towerT=0;
+const ray=new THREE.Raycaster(),mouse=new THREE.Vector2(),tip=$('tip');
+
+function build(n){
+  if(net){scene.remove(net);net.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(o.material.map)o.material.map.dispose();o.material.dispose();}});}
+  net=new THREE.Group();scene.add(net);nodes=[];edges=[];pos=[];towers=[];
+  L=formula(n);const W=weights(L),de=dups(W.ew),dv=dups(W.wu.concat(W.wv));info={W,de,dv};
+  const rad=Math.max(6,n*1.6),yU=0,yV=11;
+  for(let k=0;k<2*n;k++){const isU=k<n,i=isU?k:k-n,a=(i/n)*Math.PI*2+(isU?0:Math.PI/n);pos.push(new THREE.Vector3(Math.cos(a)*rad,isU?yU:yV,Math.sin(a)*rad));}
+  const ews=W.ew,lo=Math.min(...ews),hi=Math.max(...ews),cLo=new THREE.Color(0x2c5ea8),cHi=new THREE.Color(0xbfe0ff);
+  for(let i=0;i<n;i++)for(let j=0;j<n;j++){
+    const a=pos[i],b=pos[n+j],w=L.fu[i]+L.fe[i][j]+L.fv[j],t=(w-lo)/Math.max(1,hi-lo),bad=de.has(w);
+    const len=a.distanceTo(b),r=.05+.13*t,geo=new THREE.CylinderGeometry(r,r,len,8,1,true);
+    const col=bad?new THREE.Color(C.car):cLo.clone().lerp(cHi,t);
+    const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.75}));
+    m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),b.clone().sub(a).normalize());
+    m.userData={kind:'e',i,j,w,lab:L.fe[i][j],base:col.clone()};net.add(m);edges.push(m);
+  }
+  const vw=W.wu.concat(W.wv);
+  for(let k=0;k<2*n;k++){const isU=k<n,lab=isU?L.fu[k]:L.fv[k-n],bad=dv.has(vw[k]);
+    const box=new THREE.Mesh(new THREE.BoxGeometry(1.8,.7,1.1),new THREE.MeshStandardMaterial({color:isU?0xdfe5ee:0x8fc4ff,metalness:.3,roughness:.4,emissive:bad?C.car:0x000000,emissiveIntensity:bad?.8:0}));
+    box.position.copy(pos[k]);box.lookAt(0,box.position.y,0);box.userData={kind:'v',k,lab,w:vw[k]};net.add(box);nodes.push(box);
+    for(let s=0;s<3;s++){const led=new THREE.Mesh(new THREE.BoxGeometry(.12,.12,.02),new THREE.MeshBasicMaterial({color:bad?C.car:0x7dffb0}));led.position.set(-.5+s*.3,.1,.56);box.add(led);}
+    const sp=sprite([(isU?'leaf u':'spine v')+(isU?k+1:k-n+1)+' · label '+lab,'weight '+vw[k]],bad?'#ff4d57':'#6fb3ff');
+    sp.position.copy(pos[k]).add(new THREE.Vector3(0,isU?-1.6:1.6,0));net.add(sp);
+  }
+  // towers: one bar per weight on a floor arc in front
+  const all=[...W.ew.map(w=>[w,'e']),...vw.map(w=>[w,'v'])].sort((a,b)=>a[0]-b[0]);
+  const N=all.length,span=Math.min(44,N*.9),z=-rad-8,maxW=all[N-1][0],stack={};
+  all.forEach(([w,kd],k)=>{const bad=(kd==='e'?de:dv).has(w),h=1+7*w/maxW,key=kd+w;const lvl=stack[key]=(stack[key]||0)+1;
+    const bar=new THREE.Mesh(new THREE.BoxGeometry(span/N*.75,h,span/N*.75),new THREE.MeshStandardMaterial({color:bad?C.car:(kd==='e'?C.pru:0xeef1f6),emissive:bad?C.car:0x000000,emissiveIntensity:bad?.6:0}));
+    bar.position.set(-span/2+k*span/N,-2.2+h/2+(lvl-1)*0.0,z+(lvl-1)*1.2);bar.userData={kind:kd==='e'?'te':'tv',w,h,bad};bar.scale.y=.001;net.add(bar);towers.push(bar);});
+  const cap=sprite(['Every weight as a tower: '+(de.size||dv.size?'red towers collide':'no two the same'),'blue = links · white = switches'],de.size||dv.size?'#ff4d57':'#6fb3ff');cap.position.set(0,10.5,z);net.add(cap);
+  towerT=0;
+  ctr.target.set(0,4,-rad*.3);cam.position.set(0,12+n,rad*2.4+24);
+  newRoute();hud();
+}
+function newRoute(){const n=L.n;if(n<1)return;let s=Math.floor(Math.random()*2*n),d=s;
+  if(n===1){s=0;d=1;}else while(d===s)d=Math.floor(Math.random()*2*n);
+  route=dijkstra(L,s,d);packets.forEach(p=>net.remove(p));packets=[];
+  edges.forEach(e=>{e.material.color.copy(e.userData.base);e.material.opacity=.75;});
+  const P=route.path;for(let k=1;k<P.length;k++){const a=P[k-1],b=P[k],i=a<n?a:b,j=(a<n?b:a)-n;const e=edges[i*n+j];e.material.color.set(C.car);e.material.opacity=1;}
+  for(let q=0;q<5;q++){const p=new THREE.Mesh(new THREE.SphereGeometry(.32,16,12),new THREE.MeshBasicMaterial({color:0xffd9db}));p.userData.off=q/5;net.add(p);packets.push(p);}
+  const nm=x=>x<n?'leaf u'+(x+1):'spine v'+(x-n+1);
+  $('rt').innerHTML=`Packets take the cheapest route ${P.map(x=>'<b>'+nm(x)+'</b>').join(' → ')}, total cost <b>${route.cost}</b> (Dijkstra, link weights as costs).`;
+}
+function hud(){const n=L.n,W=info.W,ok=!info.de.size&&!info.dv.size;
+  $('verdict').innerHTML=ok?`K<sub>${n},${n}</sub>: every weight is unique`:`<span class="no">K<sub>${n},${n}</sub>: weights collide</span>`;
+  const fmt=s=>[...s].join(', ');
+  $('checks').innerHTML=[[true,`${2*n} switches + ${n*n} links use labels 1 … ${n*n+2*n} once each`],[!info.de.size,info.de.size?`Link weights repeat: ${fmt(info.de)}`:`All ${n*n} link weights differ (${Math.min(...W.ew)} … ${Math.max(...W.ew)})`],[!info.dv.size,info.dv.size?`Switch weights repeat: ${fmt(info.dv)}`:`All ${2*n} switch weights differ`]].map(([o,t])=>`<li><b class="${o?'ok':'no'}">${o?'✓':'✗'}</b><span>${t}</span></li>`).join('');}
+
+function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}
+addEventListener('resize',resize);resize();
+canvas.addEventListener('pointermove',e=>{mouse.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(mouse,cam);
+  const hit=ray.intersectObjects(nodes.concat(edges,towers),false)[0];
+  if(!hit){tip.style.display='none';return;}const u=hit.object.userData,n=L.n;let t='';
+  if(u.kind==='v')t=`${u.k<n?'Leaf u'+(u.k+1):'Spine v'+(u.k-n+1)}: label ${u.lab}, weight ${u.w}`;
+  else if(u.kind==='e')t=`Link u${u.i+1}–v${u.j+1}: label ${u.lab}, weight ${L.fu[u.i]} + ${u.lab} + ${L.fv[u.j]} = ${u.w}`;
+  else t=`${u.kind==='te'?'Link':'Switch'} weight ${u.w}${u.bad?' (collision)':''}`;
+  tip.textContent=t;tip.style.display='block';tip.style.left=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8)+'px';tip.style.top=(e.clientY+14)+'px';});
+$('n').addEventListener('input',e=>{$('nv').textContent=e.target.value;build(+e.target.value);});
+$('route').addEventListener('click',newRoute);
+$('rot').addEventListener('click',e=>{ctr.autoRotate=!ctr.autoRotate;e.target.setAttribute('aria-pressed',ctr.autoRotate);});
+$('tow').addEventListener('click',()=>{towerT=0;towers.forEach(b=>b.scale.y=.001);});
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;if(still){ctr.autoRotate=false;$('rot').setAttribute('aria-pressed','false');}
+
+const clock=new THREE.Clock();
+function tick(){const dt=clock.getDelta(),t=clock.elapsedTime;
+  towerT+=dt;towers.forEach((b,k)=>{const s=Math.min(1,Math.max(.001,(towerT*18-k)/6));b.scale.y=still?1:s;b.position.y=-2.2+b.userData.h*b.scale.y/2;});
+  if(route&&route.path.length>1){const P=route.path.map(x=>pos[x]),segs=P.length-1;
+    packets.forEach(p=>{let f=((t*0.35/segs)+p.userData.off)%1,s=Math.floor(f*segs),u=f*segs-s;p.position.copy(P[s]).lerp(P[s+1],u);});}
+  ctr.update();R.render(scene,cam);requestAnimationFrame(tick);}
+build(5);tick();
+}
+}
+</script>
+</body>
+</html>

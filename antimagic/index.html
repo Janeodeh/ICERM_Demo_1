@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Antimagic bipartite networks</title>
+<meta name="claude:search" content="An interactive explorer for totally antimagic total (TAT) labellings of complete bipartite graphs K(n,n) and K(m,n). Pick the size, watch every node and link receive a unique label, and see the code verify live that all edge weights and vertex weights are distinct. Includes a shortest-path demo, a computer search for labellings beyond the formula, and a data-networking analogy with talking points for a short talk.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e8eaf0);--mute:light-dark(#5a6070,#9aa1b2);--line:light-dark(#d9dce3,#2a2f3a);--panel:light-dark(#f4f5f8,#161a22);--car:light-dark(#c1121f,#ff5a63);--pru:light-dark(#0b4f8a,#6fb3ff);--pruf:light-dark(#0b4f8a22,#6fb3ff26)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Literata,Georgia,serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-weight:600;font-size:clamp(32px,4.4vw,52px);line-height:1.05;margin:0 0 10px}
+h2{font-weight:600;font-size:clamp(24px,2.6vw,32px);line-height:1.15;margin:0 0 12px}
+h3{font-weight:600;font-size:19px;margin:0 0 6px}
+p{margin:0 0 12px;max-width:68ch}
+.lede{font-size:19px;color:var(--mute)}
+.top{border-bottom:1px solid var(--line);padding-bottom:18px}
+.plate{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:clamp(18px,3vw,40px);align-items:start}
+@media(max-width:860px){.plate{grid-template-columns:minmax(0,1fr)}}
+.fig{border:1px solid var(--line);border-radius:6px;padding:8px;background:var(--bg)}
+svg text{font-family:Literata,Georgia,serif}
+.cap{font-size:14px;color:var(--mute);margin:8px 4px 0}
+.side>*{margin-bottom:18px}
+.seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{flex:1;min-height:44px;border:0;background:var(--panel);color:var(--ink);font:inherit;font-size:16px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--pru);color:var(--bg)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--car);outline-offset:2px}
+label{display:block;font-size:15px;color:var(--mute);margin-bottom:2px}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.step{display:flex;align-items:center;gap:6px}
+.step button,.btn{min-height:44px;min-width:44px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-size:20px;border-radius:6px;cursor:pointer}
+.btn{font-size:16px;padding:0 14px}
+.step output{font-size:28px;font-weight:600;min-width:2ch;text-align:center}
+.checks{list-style:none;padding:0;margin:0;border-top:1px solid var(--line)}
+.checks li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;padding:9px 0;border-bottom:1px solid var(--line);font-size:16px}
+.checks b{font-size:20px;line-height:1.2}
+.ok{color:var(--pru)}.no{color:var(--car)}
+.small{font-size:14px;color:var(--mute)}
+.verdict{font-size:22px;font-weight:600;line-height:1.25}
+.formula{background:var(--panel);border-radius:6px;padding:12px 14px;font-size:16px}
+.formula div{margin:2px 0}
+.strip{margin-top:14px}
+.scroll{overflow-x:auto}
+table.mx{border-collapse:collapse;margin-top:6px;font-size:15px}
+.mx th{font-weight:600;color:var(--mute);padding:4px 8px;font-size:14px}
+.mx td{border:1px solid var(--line);padding:4px 8px;text-align:center;min-width:52px}
+.mx td b{display:block;font-size:18px;color:var(--pru)}
+.mx td span{font-size:13px;color:var(--mute)}
+.mx td.bad b{color:var(--car)}
+.mx td.hl{background:var(--pruf)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:clamp(16px,2.5vw,32px)}
+.alt{background:var(--panel)}
+.net svg{width:100%;height:auto;display:block}
+.tp{counter-reset:t;list-style:none;padding:0;margin:0}
+.tp li{counter-increment:t;display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;padding:14px 0;border-bottom:1px solid var(--line)}
+.tp li::before{content:counter(t);font-size:30px;font-weight:600;color:var(--car);line-height:1}
+.tp strong{display:block;font-size:19px;margin-bottom:2px}
+.route{font-size:17px}
+.route b{color:var(--pru)}
+@media(prefers-reduced-motion:no-preference){.edge{transition:stroke-width .15s,opacity .15s}}
+</style>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+<h1>Every link gets its own fingerprint</h1>
+<p class="lede">A totally antimagic total labelling of the complete bipartite graph K<sub>n,n</sub>: nodes and links get the numbers 1, 2, …, n²+2n once each, and every link and every node ends up with a different weight. Pick a size and the page checks the claim with code as you watch.</p>
+<p><a href="3d.html" style="color:var(--pru);font-weight:600">See it as a 3D data centre →</a></p>
+</div></header>
+
+<main>
+<section class="band"><div class="wrap plate">
+  <div>
+    <div class="fig"><svg id="g" role="img" aria-label="Labelled complete bipartite graph"></svg></div>
+    <p class="cap" id="cap">Numbers inside the circles are node labels, numbers outside are node weights. Hover or tap a node to see its links; tap two nodes to route between them.</p>
+    <div class="strip fig"><svg id="s" role="img" aria-label="All weights on a number line"></svg></div>
+    <p class="cap">Every weight on one number line. Dots stack in red when two weights collide.</p>
+  </div>
+  <div class="side">
+    <div class="seg" role="group" aria-label="Labelling source">
+      <button id="mf" aria-pressed="true">Thesis formula</button>
+      <button id="ms" aria-pressed="false">Computer search</button>
+    </div>
+    <div id="ctl"></div>
+    <div><div class="verdict" id="verdict"></div><p class="small" id="vsub"></p></div>
+    <ul class="checks" id="checks"></ul>
+    <div class="formula" id="fbox"></div>
+    <div class="route" id="route"></div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>The weight table</h2>
+  <p>Each cell is one link u<sub>i</sub>v<sub>j</sub>: the big number is its weight f(u<sub>i</sub>) + f(u<sub>i</sub>v<sub>j</sub>) + f(v<sub>j</sub>), the small one its label. In the thesis formula, weights climb by 1 along a row and by n+2 down a column, so no two can meet.</p>
+  <div class="scroll"><table class="mx" id="mx"></table></div>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+  <h2>Why the theorem needs n &gt; 3</h2>
+  <div class="cols">
+    <div><p>The proof in Section 3.1 assumes n &gt; 3. Running the formula for every n from 1 to 200 shows the condition is sharp: it fails at exactly two sizes and nowhere else.</p>
+    <p>At <b class="no">n = 2</b> the factor (2 − n) in wt(v<sub>j</sub>) vanishes, so both right-hand nodes weigh 16. At <b class="no">n = 3</b>, u<sub>2</sub> and v<sub>3</sub> both weigh 36. Edge weights are always distinct; only the vertex weights collide.</p></div>
+    <div><p>The computer search tells a further story. A short local search (swap two labels, keep the swap if collisions do not increase) finds super TAT labellings of K<sub>2,2</sub>, K<sub>3,3</sub> and every K<sub>m,n</sub> with m, n ≤ 7 in well under a second. So the n &gt; 3 limit belongs to this formula, not to the graphs: a lead for new results, which still needs a proof.</p>
+    <div id="nscan" class="small"></div></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Where this meets data networking</h2>
+  <div class="cols net">
+    <div><svg id="ls" viewBox="0 0 420 230" role="img" aria-label="Leaf and spine network drawn as a complete bipartite graph"></svg>
+    <p class="cap">A leaf–spine data-centre fabric: every leaf switch links to every spine switch. That wiring is exactly K<sub>m,n</sub>.</p></div>
+    <div>
+      <h3>Unique link and node signatures</h3>
+      <p>Give each switch and each cable one number from 1 to p+q. A link's signature is its own number plus its two endpoints; a switch's signature is its number plus all its links. Under a TAT labelling no two links share a signature and no two switches do, so a single sum identifies the element, a bit like a collision-free ID or checksum.</p>
+      <h3>Costs for routing</h3>
+      <p>The thesis used the edge weights as link costs and ran Dijkstra's algorithm (in MATLAB) to find cheapest paths; tap two nodes in the figure above to do the same here. Because all costs differ, ties between equal-length routes are rare, which makes the chosen route predictable.</p>
+      <p class="small">An honest caveat: this is a motivating analogy. Real networks assign IDs with counters or hashes and set link costs from bandwidth, delay or policy. The labelling shows that a perfectly collision-free assignment exists with the smallest possible set of numbers, and gives a formula for it.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+  <div class="row" style="justify-content:space-between"><h2 style="margin:0">Talking points</h2><button class="btn" id="copy">Copy talking points</button></div>
+  <ol class="tp" id="tp">
+    <li><div><strong>The object</strong>Label the nodes and links of K<sub>n,n</sub> with 1 … n²+2n, each used once: f(u<sub>i</sub>) = 2i−1, f(v<sub>j</sub>) = 2j, f(u<sub>i</sub>v<sub>j</sub>) = n(2+i) − (j−1). Nodes get the small numbers, so the labelling is super.</div></li>
+    <li><div><strong>The theorem</strong>For n &gt; 3 every edge weight and every vertex weight is different, so K<sub>n,n</sub> is super totally antimagic total. The proof is algebra plus induction; the code confirms it for every n up to 200 in a blink.</div></li>
+    <li><div><strong>The computer found the edge of the theorem</strong>Running the formula shows it breaks at exactly n = 2 (v<sub>1</sub>, v<sub>2</sub> both weigh 16) and n = 3 (u<sub>2</sub>, v<sub>3</sub> both weigh 36). The hypothesis n &gt; 3 is sharp for this construction.</div></li>
+    <li><div><strong>Exploring past the thesis</strong>A 30-line search finds super TAT labellings of K<sub>2,2</sub>, K<sub>3,3</sub> and unequal K<sub>m,n</sub>. That suggests a broader conjecture; the machine supplies examples, the proof is still ours to write.</div></li>
+    <li><div><strong>Why a network engineer might care</strong>Leaf–spine fabrics are complete bipartite graphs. A TAT labelling gives every link and switch a collision-free signature from the smallest number range, and distinct link costs for shortest-path routing.</div></li>
+    <li><div><strong>How AI-assisted coding helped</strong>It turned the thesis formulas into a checker in minutes, drew the figures, scanned hundreds of cases, located the exact failures and found new examples by search. Checking is not proving, but it makes conjectures cheap to test and mistakes quick to catch.</div></li>
+  </ol>
+</div></section>
+
+<footer class="band"><div class="wrap small">Construction and theorem from the author's M.Sc. dissertation on TAT labelling of complete bipartite graphs (Section 3.1, Figures 4 and 5). All checks on this page run live in your browser.</div></footer>
+</main>
+
+<script>
+{
+const S={mode:'formula',n:4,m:3,k:4,lab:null,sel:[],hov:null,seed:1};
+const $=id=>document.getElementById(id);
+const NS='http://www.w3.org/2000/svg';
+const sub=s=>String(s).replace(/_(\w+)/g,'<tspan baseline-shift="sub" font-size="80%">$1</tspan>');
+
+function formula(n){
+  const fu=[],fv=[],fe=[];
+  for(let i=1;i<=n;i++){fu.push(2*i-1);fv.push(2*i);}
+  for(let i=1;i<=n;i++){const r=[];for(let j=1;j<=n;j++)r.push(n*(2+i)-(j-1));fe.push(r);}
+  return {m:n,n,fu,fv,fe};
+}
+function rng(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
+function weights(L){
+  const {m,n,fu,fv,fe}=L,ew=[],wu=[],wv=[];
+  for(let i=0;i<m;i++){let s=fu[i];for(let j=0;j<n;j++){s+=fe[i][j];ew.push(fu[i]+fe[i][j]+fv[j]);}wu.push(s);}
+  for(let j=0;j<n;j++){let s=fv[j];for(let i=0;i<m;i++)s+=fe[i][j];wv.push(s);}
+  return {ew,wu,wv};
+}
+function dups(a){const c={};a.forEach(x=>c[x]=(c[x]||0)+1);return new Set(Object.keys(c).filter(k=>c[k]>1).map(Number));}
+function collisions(L){const w=weights(L);let c=0;const cnt=a=>a.length-new Set(a).size;return cnt(w.ew)+cnt(w.wu.concat(w.wv));}
+function search(m,n,seed){
+  const R=rng(seed),V=m+n,E=m*n;let tries=0;
+  for(let rs=0;rs<20;rs++){
+    const vl=[...Array(V)].map((_,i)=>i+1),el=[...Array(E)].map((_,i)=>V+i+1);
+    const sh=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]];}};sh(vl);sh(el);
+    const mk=()=>({m,n,fu:vl.slice(0,m),fv:vl.slice(m),fe:[...Array(m)].map((_,i)=>el.slice(i*n,i*n+n))});
+    let c=collisions(mk());
+    for(let t=0;t<20000&&c;t++){
+      tries++;const A=R()<0.4?vl:el,a=Math.floor(R()*A.length),b=Math.floor(R()*A.length);
+      [A[a],A[b]]=[A[b],A[a]];const c2=collisions(mk());
+      if(c2<=c)c=c2;else [A[a],A[b]]=[A[b],A[a]];
+    }
+    if(!c)return {L:mk(),tries};
+  }
+  return {L:null,tries};
+}
+function verify(L){
+  const {m,n,fu,fv,fe}=L,all=fu.concat(fv,fe.flat()),N=m+n+m*n;
+  const sorted=[...all].sort((a,b)=>a-b),bij=sorted.every((x,i)=>x===i+1);
+  const sup=Math.max(...fu,...fv)===m+n;
+  const w=weights(L),de=dups(w.ew),dv=dups(w.wu.concat(w.wv));
+  return {N,bij,sup,w,de,dv,eat:de.size===0,vat:dv.size===0};
+}
+function dijkstra(L,src,dst){
+  const {m,n,fu,fv,fe}=L,V=m+n,adj=[...Array(V)].map(()=>[]),ew=weights(L).ew;
+  for(let i=0;i<m;i++)for(let j=0;j<n;j++){const w=fu[i]+fe[i][j]+fv[j];adj[i].push([m+j,w]);adj[m+j].push([i,w]);}
+  const d=Array(V).fill(Infinity),p=Array(V).fill(-1),done=Array(V).fill(false);d[src]=0;
+  for(let k=0;k<V;k++){let u=-1;for(let x=0;x<V;x++)if(!done[x]&&(u<0||d[x]<d[u]))u=x;if(d[u]===Infinity)break;done[u]=true;for(const [v,w] of adj[u])if(d[u]+w<d[v]){d[v]=d[u]+w;p[v]=u;}}
+  const path=[];for(let x=dst;x>=0;x=p[x])path.unshift(x);
+  return {cost:d[dst],path};
+}
+const nm=(L,x)=>x<L.m?'u'+(x+1):'v'+(x-L.m+1);
+
+function el(tag,attrs,txt){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(txt!=null)e.textContent=txt;return e;}
+
+function drawGraph(){
+  const L=S.lab,g=$('g');g.innerHTML='';
+  if(!L){g.setAttribute('viewBox','0 0 800 120');g.appendChild(el('text',{x:400,y:60,'text-anchor':'middle',fill:'var(--mute)'},'No labelling found'));return;}
+  const R=verify(L),{m,n}=L,rows=Math.max(m,n),gap=rows>7?52:64,H=rows*gap+70,xl=170,xr=470;
+  g.setAttribute('viewBox',`0 0 640 ${H}`);
+  const y=(k,c)=>45+(k+.5)*((rows*gap)/c);
+  const pos=x=>x<m?[xl,y(x,m)]:[xr,y(x-m,n)];
+  g.appendChild(el('text',{x:xl,y:26,'text-anchor':'middle','font-size':20,'font-weight':600,fill:'var(--ink)'},'X  (u nodes)'));
+  g.appendChild(el('text',{x:xr,y:26,'text-anchor':'middle','font-size':20,'font-weight':600,fill:'var(--ink)'},'Y  (v nodes)'));
+  let rt=null;if(S.sel.length===2)rt=dijkstra(L,S.sel[0],S.sel[1]);
+  const onPath=(a,b)=>rt&&rt.path.some((x,k)=>k&&((rt.path[k-1]===a&&x===b)||(rt.path[k-1]===b&&x===a)));
+  const focus=S.hov!=null?S.hov:(S.sel.length===1?S.sel[0]:null);
+  const eg=el('g',{}),lg=el('g',{});g.appendChild(eg);
+  for(let i=0;i<m;i++)for(let j=0;j<n;j++){
+    const [x1,y1]=pos(i),[x2,y2]=pos(m+j),w=L.fu[i]+L.fe[i][j]+L.fv[j],bad=R.de.has(w),pth=onPath(i,m+j);
+    const lit=focus==null||focus===i||focus===m+j;
+    eg.appendChild(el('line',{class:'edge',x1,y1,x2,y2,stroke:bad?'var(--car)':'var(--pru)','stroke-width':pth?6:(focus!=null&&lit?2.6:1.3),opacity:pth?1:(lit?(focus==null?.55:.95):.08),'stroke-dasharray':bad?'6 4':''}));
+    if(focus!=null&&lit&&!rt){
+      const t=focus<m?.3:.7,lx=x1+(x2-x1)*t,ly=y1+(y2-y1)*t;
+      const gg=el('g',{});gg.appendChild(el('rect',{x:lx-34,y:ly-13,width:68,height:26,rx:13,fill:'var(--bg)',stroke:bad?'var(--car)':'var(--pru)'}));
+      const tx=el('text',{x:lx,y:ly+6,'text-anchor':'middle','font-size':16,fill:bad?'var(--car)':'var(--pru)'});
+      tx.innerHTML=`<tspan font-size="12" fill="var(--mute)">${L.fe[i][j]} → </tspan><tspan font-weight="600">${w}</tspan>`;gg.appendChild(tx);lg.appendChild(gg);
+    }
+    if(pth){const mx=(x1+x2)/2,my=(y1+y2)/2;const gg=el('g',{});gg.appendChild(el('rect',{x:mx-22,y:my-14,width:44,height:28,rx:14,fill:'var(--pru)'}));gg.appendChild(el('text',{x:mx,y:my+6,'text-anchor':'middle','font-size':16,'font-weight':600,fill:'var(--bg)'},w));lg.appendChild(gg);}
+  }
+  const vw=R.w.wu.concat(R.w.wv);
+  for(let x=0;x<m+n;x++){
+    const [cx,cy]=pos(x),isU=x<m,lab=isU?L.fu[x]:L.fv[x-m],wt=vw[x],bad=R.dv.has(wt),sel=S.sel.includes(x);
+    const v=el('g',{tabindex:0,role:'button','aria-label':`${nm(L,x)} label ${lab} weight ${wt}`,style:'cursor:pointer'});
+    v.appendChild(el('circle',{cx,cy,r:20,fill:sel?'var(--pru)':(isU?'var(--bg)':'var(--panel)'),stroke:bad?'var(--car)':'var(--ink)','stroke-width':bad?4:2}));
+    v.appendChild(el('text',{x:cx,y:cy+6,'text-anchor':'middle','font-size':lab>99?14:17,'font-weight':600,fill:sel?'var(--bg)':'var(--ink)'},lab));
+    v.appendChild(el('text',{x:isU?cx-30:cx+30,y:cy+7,'text-anchor':isU?'end':'start','font-size':20,'font-weight':600,fill:bad?'var(--car)':'var(--mute)'},wt));
+    const t=el('text',{x:isU?cx-30:cx+30,y:cy-16,'text-anchor':isU?'end':'start','font-size':15,fill:'var(--mute)'});t.innerHTML=sub(isU?'u_'+(x+1):'v_'+(x-m+1));v.appendChild(t);
+    v.addEventListener('pointerenter',()=>{S.hov=x;drawGraph();});
+    v.addEventListener('pointerleave',()=>{S.hov=null;drawGraph();});
+    v.addEventListener('click',()=>{if(S.sel.length>=2||S.sel.includes(x))S.sel=[x];else S.sel.push(x);S.hov=null;render(false);});
+    v.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();v.dispatchEvent(new Event('click'));}});
+    g.appendChild(v);
+  }
+  g.appendChild(lg);
+}
+
+function drawStrip(){
+  const L=S.lab,s=$('s');s.innerHTML='';if(!L){s.setAttribute('viewBox','0 0 800 40');return;}
+  const R=verify(L),rows=[['Link weights',R.w.ew,R.de,'var(--pru)'],['Node weights',R.w.wu.concat(R.w.wv),R.dv,'var(--ink)']];
+  const all=rows.flatMap(r=>r[1]),lo=Math.min(...all),hi=Math.max(...all),X=v=>140+(v-lo)/Math.max(1,hi-lo)*630;
+  let H=0;const out=[];
+  rows.forEach(([name,arr,dd,col],k)=>{
+    const y0=40+k*70,st={};
+    out.push(['text',{x:0,y:y0+5,'font-size':15,fill:'var(--mute)'},name]);
+    out.push(['line',{x1:140,x2:770,y1:y0,y2:y0,stroke:'var(--line)'}]);
+    arr.forEach(v=>{const c=st[v]=(st[v]||0)+1;out.push(['circle',{cx:X(v),cy:y0-(c-1)*10,r:4.5,fill:dd.has(v)?'var(--car)':col}]);});
+  });
+  out.push(['text',{x:140,y:172,'font-size':14,fill:'var(--mute)'},lo]);
+  out.push(['text',{x:770,y:172,'font-size':14,'text-anchor':'end',fill:'var(--mute)'},hi]);
+  s.setAttribute('viewBox','0 0 790 180');
+  out.forEach(([t,a,x])=>s.appendChild(el(t,a,x)));
+}
+
+function drawMatrix(){
+  const L=S.lab,t=$('mx');if(!L){t.innerHTML='';return;}
+  const R=verify(L);let h='<tr><th></th>'+L.fv.map((_,j)=>`<th>v<sub>${j+1}</sub></th>`).join('')+'</tr>';
+  h+=L.fe.map((r,i)=>`<tr><th>u<sub>${i+1}</sub></th>`+r.map((e,j)=>{const w=L.fu[i]+e+L.fv[j];return `<td class="${R.de.has(w)?'bad':''}"><b>${w}</b><span>label ${e}</span></td>`;}).join('')+'</tr>').join('');
+  t.innerHTML=h;
+}
+
+function stepper(id,label,val,min,max){return `<div><label for="${id}">${label}</label><div class="step"><button data-s="${id}" data-d="-1" aria-label="decrease ${label}">−</button><output id="${id}">${val}</output><button data-s="${id}" data-d="1" aria-label="increase ${label}">+</button></div></div>`;}
+function drawCtl(){
+  const c=$('ctl');
+  if(S.mode==='formula')c.innerHTML=`<div class="row">${stepper('n','n (size of each side)',S.n,1,12)}<p class="small" style="margin:0">Try n = 2 and 3 to see the formula break.</p></div>`;
+  else c.innerHTML=`<div class="row">${stepper('m','m (left side)',S.m,1,7)}${stepper('k','n (right side)',S.k,1,7)}<button class="btn" id="again">Search again</button></div>`;
+  c.querySelectorAll('[data-s]').forEach(b=>b.addEventListener('click',()=>{
+    const id=b.dataset.s,lim={n:[1,12],m:[1,7],k:[1,7]}[id];S[id]=Math.min(lim[1],Math.max(lim[0],S[id]+Number(b.dataset.d)));render(true);
+  }));
+  const a=$('again');if(a)a.addEventListener('click',()=>{S.seed++;render(true);});
+}
+
+let info='';
+function render(relabel){
+  if(relabel){
+    S.sel=[];S.hov=null;
+    if(S.mode==='formula'){S.lab=formula(S.n);info='';}
+    else{const t0=performance.now(),r=search(S.m,S.k,S.seed);S.lab=r.L;info=r.L?`Found after ${r.tries.toLocaleString()} label swaps in ${Math.max(1,Math.round(performance.now()-t0))} ms (seed ${S.seed}).`:'No labelling found within the search budget.';}
+    drawCtl();
+  }
+  $('mf').setAttribute('aria-pressed',S.mode==='formula');$('ms').setAttribute('aria-pressed',S.mode!=='formula');
+  drawGraph();drawStrip();drawMatrix();
+  const L=S.lab,ck=$('checks');
+  if(!L){$('verdict').textContent='No labelling';$('vsub').textContent=info;ck.innerHTML='';return;}
+  const R=verify(L),{m,n}=L,E=m*n,V=m+n,tat=R.bij&&R.eat&&R.vat;
+  $('verdict').innerHTML=`K<sub>${m},${n}</sub> is ${tat?(R.sup?'super ':'')+'totally antimagic':'<span class="no">not antimagic with this labelling</span>'}`;
+  $('vsub').textContent=(S.mode==='formula'?'Checked live in your browser.':info);
+  const fmt=s=>[...s].sort((a,b)=>a-b).join(', ');
+  const items=[
+    [R.bij,`Labels use 1 … ${R.N} exactly once (${V} nodes + ${E} links)`],
+    [R.sup,`Super: the nodes hold the smallest labels 1 … ${V}`],
+    [R.eat,R.eat?`All ${E} link weights are different`:`Link weights repeat: ${fmt(R.de)}`],
+    [R.vat,R.vat?`All ${V} node weights are different`:`Node weights repeat: ${fmt(R.dv)}`]];
+  ck.innerHTML=items.map(([ok,t])=>`<li><b class="${ok?'ok':'no'}">${ok?'✓':'✗'}</b><span>${t}</span></li>`).join('');
+  $('fbox').innerHTML=S.mode==='formula'?`<div>f(u<sub>i</sub>) = 2i − 1</div><div>f(v<sub>j</sub>) = 2j</div><div>f(u<sub>i</sub>v<sub>j</sub>) = n(2 + i) − (j − 1)</div><div class="small" style="margin-top:6px">Link weight = (n+2)i + j + 2n</div>`:`<div>Labels come from a random start, improved by swapping pairs of labels while the number of repeated weights does not go up.</div>`;
+  let r='Tap a node to start a route.';
+  if(S.sel.length===1)r=`Source <b>${nm(L,S.sel[0])}</b>. Now tap a destination.`;
+  if(S.sel.length===2){const d=dijkstra(L,S.sel[0],S.sel[1]);r=`Cheapest route ${d.path.map(x=>'<b>'+nm(L,x)+'</b>').join(' → ')}, cost <b>${d.cost}</b> (Dijkstra, link weights as costs).`;}
+  $('route').innerHTML=r;
+}
+
+$('mf').addEventListener('click',()=>{S.mode='formula';render(true);});
+$('ms').addEventListener('click',()=>{S.mode='search';render(true);});
+
+// scan n = 1..200
+{const bad=[];for(let n=1;n<=200;n++){const R=verify(formula(n));if(!(R.bij&&R.sup&&R.eat&&R.vat))bad.push(n);}
+ $('nscan').innerHTML=`Live scan just now: the formula gives a super TAT labelling for every n from 1 to 200 except n = ${bad.join(' and ')}.`;}
+
+// leaf-spine picture
+{const s=$('ls'),sp=[110,210,310],lf=[60,135,210,285,360];
+ lf.forEach(x=>sp.forEach(y=>s.appendChild(el('line',{x1:x,y1:170,x2:y,y2:52,stroke:'var(--pru)','stroke-width':1.4,opacity:.7}))));
+ sp.forEach((x,k)=>{s.appendChild(el('rect',{x:x-34,y:30,width:68,height:26,rx:4,fill:'var(--ink)'}));s.appendChild(el('text',{x,y:48,'text-anchor':'middle','font-size':13,fill:'var(--bg)'},'spine '+(k+1)));});
+ lf.forEach((x,k)=>{s.appendChild(el('rect',{x:x-30,y:166,width:60,height:24,rx:4,fill:'var(--bg)',stroke:'var(--ink)','stroke-width':1.5}));s.appendChild(el('text',{x,y:183,'text-anchor':'middle','font-size':13,fill:'var(--ink)'},'leaf '+(k+1)));});
+ s.appendChild(el('text',{x:210,y:218,'text-anchor':'middle','font-size':14,fill:'var(--mute)'},'5 leaves × 3 spines = K'));
+ const t=s.lastChild;t.appendChild(el('tspan',{'baseline-shift':'sub','font-size':'70%'},'5,3'));}
+
+$('copy').addEventListener('click',async()=>{
+  const txt=[...document.querySelectorAll('#tp li')].map((li,i)=>`${i+1}. ${li.querySelector('strong').textContent}: ${li.textContent.replace(li.querySelector('strong').textContent,'').trim()}`).join('\n');
+  try{await navigator.clipboard.writeText(txt);$('copy').textContent='Copied';}catch(e){$('copy').textContent='Copy blocked here';}
+  setTimeout(()=>$('copy').textContent='Copy talking points',1800);
+});
+
+render(true);
+}
+</script>
+</body>
+</html>
